@@ -80,6 +80,11 @@ class AnimalPicturesIntegrationTest {
                 // ids are reused across databases, so browsers must never serve a cached copy
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(content().bytes(JPEG));
+
+        mockMvc.perform(get("/api/animals/bear/pictures/latest/image"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(content().bytes(JPEG));
     }
 
     @Test

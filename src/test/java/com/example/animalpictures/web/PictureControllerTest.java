@@ -79,6 +79,16 @@ class PictureControllerTest {
     }
 
     @Test
+    void latestImageReturnsTheImageItself() throws Exception {
+        when(pictureService.findLatest(AnimalType.BEAR)).thenReturn(picture(7));
+
+        mockMvc.perform(get("/api/animals/bear/pictures/latest/image"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andExpect(content().bytes(new byte[]{1, 2, 3}));
+    }
+
+    @Test
     void allSourcesDownReturns502() throws Exception {
         when(pictureService.fetchAndSave(AnimalType.CAT, 1))
                 .thenThrow(new AllSourcesFailedException(AnimalType.CAT,

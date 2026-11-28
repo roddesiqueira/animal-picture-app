@@ -59,10 +59,21 @@ public class PictureController {
         return PictureResponse.from(pictureService.findLatest(animal));
     }
 
-    @Operation(summary = "Get the image bytes of a stored picture")
+    @Operation(summary = "Get the image of the last stored picture of an animal")
+    @GetMapping("/animals/{animal}/pictures/latest/image")
+    public ResponseEntity<byte[]> latestImage(
+            @Parameter(schema = @Schema(allowableValues = {"cat", "dog", "bear"}))
+            @PathVariable AnimalType animal) {
+        return imageResponse(pictureService.findLatest(animal));
+    }
+
+    @Operation(summary = "Get the image of a stored picture")
     @GetMapping("/pictures/{id}/image")
     public ResponseEntity<byte[]> image(@PathVariable long id) {
-        Picture picture = pictureService.findById(id);
+        return imageResponse(pictureService.findById(id));
+    }
+
+    private static ResponseEntity<byte[]> imageResponse(Picture picture) {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(picture.getContentType()))
                 // Not cacheable: ids restart in every new database (local file vs Docker volume),
