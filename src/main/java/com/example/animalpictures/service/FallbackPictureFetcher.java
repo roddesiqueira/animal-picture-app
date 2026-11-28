@@ -38,4 +38,9 @@ public class FallbackPictureFetcher {
 
         throw new AllSourcesFailedException(animal, failures);
     }
+
+    /** The sources of an animal, in the order they are tried (used by the live API checks). */
+    public List<PictureSource> sourcesFor(AnimalType animal) {
+        return sourcesByAnimal.getOrDefault(animal, List.of());
+    }
 }

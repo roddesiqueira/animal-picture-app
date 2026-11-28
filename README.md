@@ -134,9 +134,27 @@ A source counts as failed on an HTTP error, a timeout (3 s to connect, 5 s to re
 
 Timeouts are covered by configuration rather than by a test: the mock server does not open real connections, so it can't simulate a slow network. Tests are not run inside the Docker image build, to keep it fast.
 
+### Live checks against the real APIs
+
+Simulated APIs can't tell whether the real ones are still up or have changed their response format, so there is a separate set of checks that does call them. They are excluded from the normal build and meant to run on demand or on a schedule:
+
+```bash
+./mvnw verify -Plive
+```
+
+They check that every animal can still be served (through fallbacks if needed), and that every configured source works on its own, so a broken fallback is noticed even while another source covers for it. When last run, all three animals were served, and the two failures were the expected ones:
+
+```
+cat source placekitten is not working: HTTP 521
+dog source place.dog is not working: HTTP 530
+```
+
 ## What I would add with more time
 
 - **Circuit breaker** (e.g. Resilience4j): today a source that is down is still called first on every request.
+- **Metrics and alerts** on the fallback rate, `502` responses and latency per source. A fallback that is used all the time is a silent incident: today cats and dogs are only served thanks to it.
+- **Scheduled live checks** in CI (the checks above exist, but nothing runs them automatically yet).
+- **HTTP-level tests with WireMock**, a real local HTTP server, to test timeouts with real delays and the actual HTTP client.
 - **A second source for bears**, e.g. Wikimedia Commons, both as a fallback and for more variety than placebear's small catalogue.
 - **Partial success** as an option for multi-picture requests.
 - **PostgreSQL and a Helm chart** to run several replicas on Kubernetes. Embedded H2 is fine for a single instance only.

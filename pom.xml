@@ -31,6 +31,8 @@
 		<springdoc.version>3.2.1</springdoc.version>
 		<!-- Empty default so @{argLine} below resolves when no other plugin sets it -->
 		<argLine></argLine>
+		<!-- JUnit tag expression: the normal build skips tests that call the real external APIs -->
+		<test.groups>!live</test.groups>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -128,6 +130,7 @@
 				<configuration>
 					<!-- -Xshare:off silences the JVM class-data-sharing warning caused by the agent -->
 					<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+					<groups>${test.groups}</groups>
 				</configuration>
 			</plugin>
 			<!-- Fail fast with a clear message instead of a cryptic class-version error on older JDKs -->
@@ -153,5 +156,15 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- ./mvnw verify -Plive : runs only the checks against the real external APIs -->
+		<profile>
+			<id>live</id>
+			<properties>
+				<test.groups>live</test.groups>
+			</properties>
+		</profile>
+	</profiles>
 
 </project>
