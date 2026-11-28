@@ -14,6 +14,14 @@ spring:
   h2:
     console:
       enabled: true
+  web:
+    resources:
+      cache:
+        # Files inside the jar all carry the same fixed date (reproducible builds), so Last-Modified
+        # would make browsers keep an old app.js/style.css after a new version is deployed
+        use-last-modified: false
+        cachecontrol:
+          no-cache: true
   http:
     clients:
       # A slow or hanging source must not block the request: give up and try the next one

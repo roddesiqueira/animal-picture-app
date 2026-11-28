@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animal Picture App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Animal Picture App</h1>
+    <p class="subtitle">Fetch random cat, dog and bear pictures, store them, and look up the latest one.</p>
+  </header>
+
+  <form id="picture-form" class="panel">
+    <label class="field">
+      Animal
+      <select name="animal" id="animal">
+        <option value="cat">Cat</option>
+        <option value="dog">Dog</option>
+        <option value="bear">Bear</option>
+      </select>
+    </label>
+    <label class="field">
+      Pictures
+      <input type="number" name="count" id="count" min="1" max="5" value="1" required>
+    </label>
+    <button type="submit" class="primary" id="fetch-button">Fetch &amp; save</button>
+    <button type="button" class="secondary" id="latest-button">Show latest</button>
+  </form>
+
+  <p id="message" class="message" role="status" aria-live="polite"></p>
+
+  <section class="results" aria-labelledby="results-title" hidden>
+    <h2 id="results-title"></h2>
+    <div id="results" class="grid"></div>
+  </section>
+
+  <footer>
+    API documentation: <a href="/swagger-ui.html">Swagger UI</a>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
