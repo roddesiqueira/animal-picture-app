@@ -3,11 +3,11 @@ services:
     build: .
     image: animal-pictures:latest
     ports:
-      - "8080:8080"
+      # Host port 8080 by default; if it is taken: APP_PORT=9090 docker compose up --build
+      - "${APP_PORT:-8080}:8080"
     volumes:
       # Embedded H2 database file lives here
       - picture-data:/app/data
-    restart: unless-stopped
     # Health check is defined in the Dockerfile (GET /actuator/health)
 
 volumes:

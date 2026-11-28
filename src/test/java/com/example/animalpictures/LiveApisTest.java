@@ -4,11 +4,14 @@ import com.example.animalpictures.domain.AnimalType;
 import com.example.animalpictures.service.FallbackPictureFetcher;
 import com.example.animalpictures.source.FetchedPicture;
 import com.example.animalpictures.source.PictureSourceException;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -28,6 +31,8 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 @ActiveProfiles("test")
 class LiveApisTest {
 
+    private static final Logger log = LoggerFactory.getLogger(LiveApisTest.class);
+
     @Autowired
     private FallbackPictureFetcher fetcher;
 
@@ -40,7 +45,9 @@ class LiveApisTest {
 
     /**
      * Every API on its own, so a source that is down or has changed its response format is noticed
-     * even while another source of the same animal still covers for it.
+     * even while another source of the same animal still covers for it. A source that is down is
+     * reported (WARN line, test marked as skipped) but does not fail the build: only an animal that
+     * can't be served at all does, see {@link #everyAnimalCanBeFetched}.
      */
     @TestFactory
     Stream<DynamicTest> everyConfiguredSourceAnswersWithAnImage() {
@@ -53,7 +60,9 @@ class LiveApisTest {
                                     assertIsImage(source.fetch());
                                 } catch (PictureSourceException e) {
                                     // Name the source in the message: Maven only lists dynamic tests by index
-                                    throw new AssertionError(label + " is not working: " + e.getMessage(), e);
+                                    String problem = label + " is not working: " + e.getMessage();
+                                    log.warn(problem);
+                                    Assumptions.abort(problem);
                                 }
                             });
                         }));

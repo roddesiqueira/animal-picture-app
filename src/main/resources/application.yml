@@ -25,7 +25,7 @@ spring:
   http:
     clients:
       # A slow or hanging source must not block the request: give up and try the next one
-      connect-timeout: 3s
+      connect-timeout: 2s
       read-timeout: 5s
 
 springdoc:
@@ -37,6 +37,9 @@ springdoc:
 pictures:
   max-image-size: 10MB
   user-agent: animal-picture-app/1.0
+  # A source that fails is tried last during this time, so a source that is down
+  # (e.g. a connect timeout) is paid for once and not on every request
+  failure-cooldown: 60s
   # Sources are tried in order: the APIs from the challenge first, then a fallback.
   # type "direct": the URL returns the image itself ({width}/{height} are filled in, see DirectImageSource)
   # type "json":   the URL returns JSON with the image URL in "json-field"

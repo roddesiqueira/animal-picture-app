@@ -2,3 +2,7 @@ spring:
   datasource:
     # Tests use a throwaway in-memory database instead of the ./data file
     url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+
+pictures:
+  # Tests share one application context: no source order carried over from one test to the next
+  failure-cooldown: 0s

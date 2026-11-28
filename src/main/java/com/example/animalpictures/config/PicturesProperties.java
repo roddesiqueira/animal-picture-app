@@ -5,6 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.util.unit.DataSize;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -12,6 +13,7 @@ import java.util.Map;
 public record PicturesProperties(
         @DefaultValue("10MB") DataSize maxImageSize,
         @DefaultValue("animal-picture-app/1.0") String userAgent,
+        @DefaultValue("60s") Duration failureCooldown,
         Map<AnimalType, List<Source>> sources) {
 
     public PicturesProperties {

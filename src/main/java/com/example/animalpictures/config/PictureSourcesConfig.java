@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClient;
 
+import java.time.Clock;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +44,7 @@ public class PictureSourcesConfig {
                     .map(source -> createSource(source, pictureRestClient, downloader))
                     .toList());
         }
-        return new FallbackPictureFetcher(sourcesByAnimal);
+        return new FallbackPictureFetcher(sourcesByAnimal, properties.failureCooldown(), Clock.systemUTC());
     }
 
     private static PictureSource createSource(PicturesProperties.Source source, RestClient restClient,

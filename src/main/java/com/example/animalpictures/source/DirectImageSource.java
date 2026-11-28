@@ -2,7 +2,7 @@ package com.example.animalpictures.source;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-/** A source whose URL returns the image itself, e.g. placebear.com or cataas.com. */
+/** A source whose URL returns the image itself, e.g. placebear.com or place.dog. */
 public class DirectImageSource implements PictureSource {
 
     // placebear (like placekitten and place.dog) picks the picture from the requested size:
