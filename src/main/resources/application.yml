@@ -45,7 +45,13 @@ pictures:
       - name: placekitten
         type: direct
         url: "https://placekitten.com/{width}/{height}"
-      # JSON mode returns a stable URL of the specific cat, unlike /cat which is random on every call
+      # Listed in public-apis ("Cats"). Answers with a JSON list; works without an API key (rate-limited)
+      - name: thecatapi
+        type: json
+        url: "https://api.thecatapi.com/v1/images/search"
+        json-field: url
+      # Last resort, not in public-apis. JSON mode returns a stable URL of the specific cat,
+      # unlike /cat which is random on every call
       - name: cataas
         type: json
         url: "https://cataas.com/cat?json=true"

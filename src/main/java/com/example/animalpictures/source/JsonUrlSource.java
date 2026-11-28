@@ -1,15 +1,18 @@
 package com.example.animalpictures.source;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 
 /**
- * A source that answers with JSON containing the image URL, e.g. dog.ceo:
- * {"message": "https://images.dog.ceo/...jpg", "status": "success"}
+ * A source that answers with JSON containing the image URL, either as an object or as a list of objects:
+ * <ul>
+ *   <li>dog.ceo: {"message": "https://images.dog.ceo/...jpg", "status": "success"}</li>
+ *   <li>The Cat API: [{"id": "abc", "url": "https://cdn2.thecatapi.com/images/abc.jpg", ...}]</li>
+ * </ul>
  */
 public class JsonUrlSource implements PictureSource {
 
@@ -34,21 +37,26 @@ public class JsonUrlSource implements PictureSource {
 
     @Override
     public FetchedPicture fetch() {
-        Map<String, Object> json;
+        Object json;
         try {
             json = restClient.get()
                     .uri(URI.create(url))
                     .retrieve()
-                    .body(new ParameterizedTypeReference<>() {
-                    });
+                    .body(Object.class);
         } catch (RestClientException e) {
             throw new PictureSourceException("metadata request failed: " + e.getMostSpecificCause().getMessage(), e);
         }
 
-        Object imageUrl = json == null ? null : json.get(jsonField);
-        if (!(imageUrl instanceof String value) || value.isBlank()) {
+        if (!(imageUrlFrom(json) instanceof String imageUrl) || imageUrl.isBlank()) {
             throw new PictureSourceException("no image URL in JSON field '" + jsonField + "'");
         }
-        return downloader.download(name, value);
+        return downloader.download(name, imageUrl);
+    }
+
+    private Object imageUrlFrom(Object json) {
+        if (json instanceof List<?> list) {
+            json = list.isEmpty() ? null : list.getFirst();
+        }
+        return json instanceof Map<?, ?> object ? object.get(jsonField) : null;
     }
 }
