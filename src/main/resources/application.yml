@@ -20,8 +20,13 @@ spring:
       connect-timeout: 3s
       read-timeout: 5s
 
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
 pictures:
-  max-count: 5
   max-image-size: 10MB
   user-agent: animal-picture-app/1.0
   # Sources are tried in order: the APIs from the challenge first, then a fallback.

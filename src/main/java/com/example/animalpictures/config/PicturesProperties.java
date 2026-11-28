@@ -10,7 +10,6 @@ import java.util.Map;
 
 @ConfigurationProperties("pictures")
 public record PicturesProperties(
-        @DefaultValue("5") int maxCount,
         @DefaultValue("10MB") DataSize maxImageSize,
         @DefaultValue("animal-picture-app/1.0") String userAgent,
         Map<AnimalType, List<Source>> sources) {
