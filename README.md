@@ -89,6 +89,4 @@ Checks the real APIs, on demand. It fails only if an animal can't be served at a
 
 ---
 
-Time spent: a little over two hours in total (under 2 h 20 min), including a short review pass after the first version (cooldown for failed sources, configurable port, non-failing live checks).
-
-Developed with the help of an AI coding assistant; design decisions and trade-offs were made by me.
+I led the design of this solution and used an AI coding assistant (Claude Code) to implement and document it. I weighed the options, made the calls, tested the running app and drove the fixes.
