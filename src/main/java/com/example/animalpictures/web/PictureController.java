@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Duration;
 import java.util.List;
 
 @RestController
@@ -66,8 +65,9 @@ public class PictureController {
         Picture picture = pictureService.findById(id);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(picture.getContentType()))
-                // A stored picture never changes, so browsers may cache it for good
-                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
+                // Not cacheable: ids restart in every new database (local file vs Docker volume),
+                // so the same URL can point to a different picture over time
+                .cacheControl(CacheControl.noStore())
                 .body(picture.getImageData());
     }
 }
