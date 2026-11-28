@@ -18,7 +18,7 @@ Without Docker (needs Java 21 or newer; Maven and the database need no setup):
 ./mvnw spring-boot:run
 ```
 
-Then open <http://localhost:8080>. Swagger UI is at `/swagger-ui.html`.
+Then open <http://localhost:8080>. API documentation is at `/swagger-ui.html`.
 
 - **Port 8080 in use?** `APP_PORT=9090 docker compose up --build`, or `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=9090`.
 - **As a jar:** `./mvnw package`, then `java -jar target/animal-pictures-0.0.1-SNAPSHOT.jar`. The `java` command must be 21+ as well (`java -version`).
