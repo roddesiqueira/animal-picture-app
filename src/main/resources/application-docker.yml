@@ -1,0 +1,8 @@
+# Active inside the container (SPRING_PROFILES_ACTIVE=docker, set in the Dockerfile)
+spring:
+  datasource:
+    # /app/data is a Docker volume, so pictures survive container restarts and re-creation
+    url: jdbc:h2:file:/app/data/animal-pictures
+  h2:
+    console:
+      enabled: false

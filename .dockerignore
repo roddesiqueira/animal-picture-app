@@ -1,0 +1,10 @@
+target/
+data/
+notes/
+.git/
+.idea/
+.claude/
+.vscode/
+*.iml
+Dockerfile
+docker-compose.yml

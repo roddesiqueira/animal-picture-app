@@ -1,0 +1,14 @@
+services:
+  animal-pictures:
+    build: .
+    image: animal-pictures:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      # Embedded H2 database file lives here
+      - picture-data:/app/data
+    restart: unless-stopped
+    # Health check is defined in the Dockerfile (GET /actuator/health)
+
+volumes:
+  picture-data:
