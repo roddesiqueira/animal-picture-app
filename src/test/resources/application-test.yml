@@ -1,0 +1,4 @@
+spring:
+  datasource:
+    # Tests use a throwaway in-memory database instead of the ./data file
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
