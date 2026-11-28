@@ -88,6 +88,34 @@ class AnimalPicturesIntegrationTest {
     }
 
     @Test
+    void latestIsKeptPerAnimalAndMovesWithEveryNewPicture() throws Exception {
+        externalApis.expect(requestTo(startsWith("https://placebear.com/")))
+                .andRespond(withSuccess(JPEG, MediaType.IMAGE_JPEG));
+        externalApis.expect(requestTo(startsWith("https://place.dog/")))
+                .andRespond(withSuccess(JPEG, MediaType.IMAGE_JPEG));
+        externalApis.expect(requestTo(startsWith("https://placebear.com/")))
+                .andRespond(withSuccess(JPEG, MediaType.IMAGE_JPEG));
+
+        int firstBear = fetchOne("bear");
+        int dog = fetchOne("dog");
+
+        // A newer dog picture does not replace the latest bear
+        mockMvc.perform(get("/api/animals/bear/pictures/latest"))
+                .andExpect(jsonPath("$.id").value(firstBear))
+                .andExpect(jsonPath("$.animal").value("bear"));
+        mockMvc.perform(get("/api/animals/dog/pictures/latest"))
+                .andExpect(jsonPath("$.id").value(dog))
+                .andExpect(jsonPath("$.animal").value("dog"));
+
+        int secondBear = fetchOne("bear");
+
+        mockMvc.perform(get("/api/animals/bear/pictures/latest"))
+                .andExpect(jsonPath("$.id").value(secondBear));
+        mockMvc.perform(get("/api/animals/dog/pictures/latest"))
+                .andExpect(jsonPath("$.id").value(dog));
+    }
+
+    @Test
     void fallsBackToTheNextSourceWhenThePrimaryIsDown() throws Exception {
         // place.dog is down -> dog.ceo answers with JSON -> the image is downloaded from the URL in it
         externalApis.expect(requestTo(startsWith("https://place.dog/")))
@@ -103,5 +131,13 @@ class AnimalPicturesIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$[0].source").value("dog.ceo"))
                 .andExpect(jsonPath("$[0].sourceUrl").value("https://images.dog.ceo/breeds/husky/n02110185_1469.jpg"));
+    }
+
+    /** Fetches and stores one picture and returns its id. */
+    private int fetchOne(String animal) throws Exception {
+        String created = mockMvc.perform(post("/api/animals/" + animal + "/pictures"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(created, "$[0].id");
     }
 }

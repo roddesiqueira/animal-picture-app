@@ -74,7 +74,7 @@ A source fails on an HTTP error, a timeout, a response that is not an image, or 
 ./mvnw verify
 ```
 
-24 tests: unit, web layer, and integration against H2 and Flyway. The external APIs are simulated, so the build never depends on the internet.
+27 tests: unit, web layer, and integration against H2 and Flyway. The external APIs are simulated, so the build never depends on the internet.
 
 ```bash
 ./mvnw verify -Plive
@@ -82,14 +82,10 @@ A source fails on an HTTP error, a timeout, a response that is not an image, or 
 
 Checks the real APIs, on demand. It fails only if an animal can't be served at all; a single source that is down is reported as a warning. When last run, placekitten and place.dog were down and everything else worked.
 
-## With more time
+## Limitations
 
-- A real circuit breaker (e.g. Resilience4j) and metrics on the fallback rate: today cats and dogs are only served thanks to a fallback, which is a silent incident.
-- The live checks on a schedule in CI.
-- Timeout tests against a real local HTTP server (WireMock).
-- A second source for bears.
-- PostgreSQL and a Helm chart for more than one instance; images in an object store.
-- A listing endpoint with pagination, and a retention policy.
+- **One instance only.** The embedded H2 file can't be shared between replicas; running several would need an external database such as PostgreSQL.
+- **Cats and dogs depend on fallbacks, silently.** Their challenge APIs are down and nothing reports it: there are no metrics on fallback use, and the live checks are run by hand, not on a schedule.
 
 ---
 

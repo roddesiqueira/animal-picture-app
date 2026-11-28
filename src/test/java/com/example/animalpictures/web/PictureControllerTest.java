@@ -59,6 +59,15 @@ class PictureControllerTest {
     }
 
     @Test
+    void countBelowLimitReturns400() throws Exception {
+        mockMvc.perform(post("/api/animals/cat/pictures").param("count", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("count: must be at least 1"));
+        verifyNoInteractions(pictureService);
+    }
+
+    @Test
     void countAboveLimitReturns400() throws Exception {
         mockMvc.perform(post("/api/animals/cat/pictures").param("count", "6"))
                 .andExpect(status().isBadRequest())

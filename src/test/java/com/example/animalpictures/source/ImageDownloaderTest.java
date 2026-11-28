@@ -7,9 +7,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import java.net.SocketTimeoutException;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -48,6 +51,16 @@ class ImageDownloaderTest {
         assertThatThrownBy(() -> downloader.download("placebear", URL))
                 .isInstanceOf(PictureSourceException.class)
                 .hasMessage("HTTP 503");
+    }
+
+    @Test
+    void rejectsNetworkFailure() {
+        // What a source that is down looks like in practice, e.g. placekitten
+        server.expect(requestTo(URL)).andRespond(withException(new SocketTimeoutException("Connect timed out")));
+
+        assertThatThrownBy(() -> downloader.download("placekitten", URL))
+                .isInstanceOf(PictureSourceException.class)
+                .hasMessage("request failed: Connect timed out");
     }
 
     @Test
