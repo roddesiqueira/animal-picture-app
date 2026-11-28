@@ -17,7 +17,7 @@ Pictures are stored in the named volume `picture-data`, so they survive restarts
 
 ### Without Docker
 
-Requires **Java 21 or newer** (`JAVA_HOME` pointing to it). Nothing else: the Maven Wrapper downloads Maven, and the database is embedded.
+Requires **Java 21 or newer**: both `JAVA_HOME` (used by the Maven Wrapper) and the `java` command (used to run the jar) must point to it. Check with `java -version`. Nothing else: the Maven Wrapper downloads Maven, and the database is embedded.
 
 ```bash
 ./mvnw spring-boot:run
@@ -31,6 +31,8 @@ java -jar target/animal-pictures-0.0.1-SNAPSHOT.jar
 ```
 
 Pictures are stored in `./data/`. With an older JDK the build stops with a clear message instead of a class-version error.
+
+Developed and tested on macOS. The Windows wrapper (`mvnw.cmd`) is included but has not been tested.
 
 ### Useful URLs
 
@@ -48,13 +50,15 @@ Pictures are stored in `./data/`. With an older JDK the build stops with a clear
 |---|---|---|
 | `POST` | `/api/animals/{animal}/pictures?count=N` | Fetches `N` random pictures (1–5, default 1) and stores them. Returns `201` with their metadata. |
 | `GET` | `/api/animals/{animal}/pictures/latest` | Metadata of the last stored picture of that animal. |
-| `GET` | `/api/pictures/{id}/image` | The image itself, with its real content type. |
+| `GET` | `/api/animals/{animal}/pictures/latest/image` | The last stored picture of that animal, as an image. |
+| `GET` | `/api/pictures/{id}/image` | The image of any stored picture, with its real content type. |
 
 `animal` is `cat`, `dog` or `bear` (case-insensitive).
 
 ```bash
 curl -X POST "http://localhost:8080/api/animals/bear/pictures?count=3"
 curl http://localhost:8080/api/animals/bear/pictures/latest
+curl -o latest-bear.jpg http://localhost:8080/api/animals/bear/pictures/latest/image
 curl -o bear.jpg http://localhost:8080/api/pictures/1/image
 ```
 
@@ -86,13 +90,15 @@ Errors use the standard problem-detail format (RFC 9457, `application/problem+js
 
 ## Design decisions
 
-**Picture sources with fallback.** Each animal has an ordered list of sources in `application.yml`: the API from the challenge first, then an alternative. When writing this, two of the three original APIs were down, so today cats and dogs are actually served by the fallback:
+**Picture sources with fallback.** Each animal has an ordered list of sources in `application.yml`: the API from the challenge first, then alternatives. When writing this, two of the three original APIs were down, so today cats and dogs are actually served by a fallback:
 
-| Animal | Primary (challenge) | Fallback | Status when tested |
+| Animal | Primary (challenge) | Fallbacks, in order | Status when tested |
 |---|---|---|---|
-| Cat | placekitten.com | cataas.com | placekitten down (HTTP 521) |
+| Cat | placekitten.com | The Cat API, then cataas.com | placekitten down (HTTP 521) |
 | Dog | place.dog | dog.ceo | place.dog down (HTTP 530) |
 | Bear | placebear.com | – | placebear up |
+
+As the challenge suggests, the fallbacks come from the [public-apis](https://github.com/public-apis/public-apis) list: The Cat API ("Cats", listed with an API key but usable without one at a low rate) and dog.ceo ("Dogs"). The list's other cat option, Shibe.Online, was down. cataas is not on the list; it is only a last resort in case The Cat API is unavailable or rate-limited.
 
 A source counts as failed on an HTTP error, a timeout (3 s to connect, 5 s to read), a response that is not `image/*`, or an image over 10 MB. The next source is then tried, and each failure is logged as a `WARN` with its reason. There are two generic source types, so adding or swapping an API is a configuration change: `direct` (the URL returns the image) and `json` (the URL returns JSON with the image URL in a configurable field).
 
@@ -104,7 +110,7 @@ A source counts as failed on an HTTP error, a timeout (3 s to connect, 5 s to re
 
 **Embedded H2 in both modes.** The challenge asks not to assume a local database and to run both with and without containers. PostgreSQL alone would need a database running for the non-containerized setup, so H2 in file mode is used everywhere: `./data/` locally, a Docker volume in the container. The schema is owned by Flyway (`V1__create_picture.sql`); Hibernate only validates the mapping against it.
 
-**API shape.** The animal is part of the path (`/api/animals/bear/pictures`), which keeps both endpoints symmetric and easy to call with curl. A flat alternative (`/api/pictures?animal=bear`) was considered as well. Metadata and image bytes are separate, so the image URL can be used directly in an `<img>` tag without base64 overhead.
+**API shape.** The animal is part of the path (`/api/animals/bear/pictures`), which keeps both endpoints symmetric and easy to call with curl. A flat alternative (`/api/pictures?animal=bear`) was considered as well. Metadata and image bytes are separate, so image URLs can be used directly in an `<img>` tag without base64 overhead. The last picture is available both ways: as metadata (`/latest`) and as the image itself (`/latest/image`).
 
 **All or nothing.** If one of the requested pictures can't be fetched from any source, the remaining downloads are cancelled, nothing is stored and the API returns `502`. Partial success (storing what worked and reporting the rest) was considered, but it complicates the response for a rare case: with fallbacks, every source of an animal failing at once is unlikely.
 
@@ -120,11 +126,11 @@ A source counts as failed on an HTTP error, a timeout (3 s to connect, 5 s to re
 ./mvnw verify
 ```
 
-18 tests, none of which call the real APIs (the build never depends on the internet):
+22 tests, none of which call the real APIs (the build never depends on the internet):
 
-- **Unit**: fallback order, download validation (HTTP errors, non-image responses, size limit) and the all-or-nothing and parallel behaviour of the service.
+- **Unit**: fallback order, download validation (HTTP errors, non-image responses, size limit), reading image URLs from JSON objects and lists, and the all-or-nothing and parallel behaviour of the service.
 - **Web layer** (`@WebMvcTest`): status codes and problem-detail bodies.
-- **Integration** (`@SpringBootTest` with H2 and Flyway): the full flow from `POST` to `latest` to the image bytes, and a fallback from a failing primary to a JSON source. External APIs are simulated with `MockRestServiceServer`.
+- **Integration** (`@SpringBootTest` with H2 and Flyway): the full flow from `POST` to `latest` to the image bytes (by id and via `latest/image`), and a fallback from a failing primary to a JSON source. External APIs are simulated with `MockRestServiceServer`.
 
 Timeouts are covered by configuration rather than by a test: the mock server does not open real connections, so it can't simulate a slow network. Tests are not run inside the Docker image build, to keep it fast.
 
