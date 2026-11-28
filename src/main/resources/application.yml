@@ -14,3 +14,38 @@ spring:
   h2:
     console:
       enabled: true
+  http:
+    clients:
+      # A slow or hanging source must not block the request: give up and try the next one
+      connect-timeout: 3s
+      read-timeout: 5s
+
+pictures:
+  max-count: 5
+  max-image-size: 10MB
+  user-agent: animal-picture-app/1.0
+  # Sources are tried in order: the APIs from the challenge first, then a fallback.
+  # type "direct": the URL returns the image itself ({width}/{height} are filled in, see DirectImageSource)
+  # type "json":   the URL returns JSON with the image URL in "json-field"
+  sources:
+    cat:
+      - name: placekitten
+        type: direct
+        url: "https://placekitten.com/{width}/{height}"
+      # JSON mode returns a stable URL of the specific cat, unlike /cat which is random on every call
+      - name: cataas
+        type: json
+        url: "https://cataas.com/cat?json=true"
+        json-field: url
+    dog:
+      - name: place.dog
+        type: direct
+        url: "https://place.dog/{width}/{height}"
+      - name: dog.ceo
+        type: json
+        url: "https://dog.ceo/api/breeds/image/random"
+        json-field: message
+    bear:
+      - name: placebear
+        type: direct
+        url: "https://placebear.com/{width}/{height}"
