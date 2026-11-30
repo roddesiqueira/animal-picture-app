@@ -44,11 +44,32 @@ curl -o bear.jpg http://localhost:8080/api/animals/bear/pictures/latest/image
 
 Errors are problem details (RFC 9457): `400` for an unknown animal or a `count` outside 1–5, `404` when nothing is stored yet, `502` when every source of that animal failed.
 
+## How it works
+
+```mermaid
+flowchart LR
+    client["Web UI or curl"]
+    api["REST API<br/>Spring Boot"]
+    fetcher["Picture fetcher"]
+    primary["Primary API<br/>placekitten, place.dog, placebear"]
+    fallback["Fallback APIs<br/>The Cat API, cataas, dog.ceo"]
+    db[("H2 database<br/>file")]
+
+    client -->|"POST: fetch N pictures"| api
+    client -->|"GET: latest picture"| api
+    api -->|"N downloads in parallel"| fetcher
+    fetcher -->|"first"| primary
+    fetcher -.->|"if it fails"| fallback
+    api -->|"save all, read latest"| db
+```
+
+A `POST` downloads the pictures from the external APIs and stores them; a `GET` is answered from the database alone.
+
 ## Design decisions
 
-**Fallback sources.** Two of the three APIs from the challenge were down, so each animal has an ordered list of sources in `application.yml`. Fallbacks come from the [public-apis](https://github.com/public-apis/public-apis) list, except cataas, which is a last resort.
+**Fallback sources.** Two of the three primary APIs (placekitten.com and place.dog) were down while this was built, so each animal has an ordered list of sources in `application.yml`. Fallbacks come from the [public-apis](https://github.com/public-apis/public-apis) list, except cataas, which is a last resort.
 
-| Animal | Challenge API | Fallbacks | Status when tested |
+| Animal | Primary API | Fallbacks | Status when tested |
 |---|---|---|---|
 | Cat | placekitten.com | The Cat API, then cataas.com | placekitten down |
 | Dog | place.dog | dog.ceo | place.dog down |
@@ -62,7 +83,7 @@ A source fails on an HTTP error, a timeout, a response that is not an image, or 
 
 **What is stored.** The image bytes, plus the source and the exact URL they came from. The latest picture stays available even if the external API goes down.
 
-**Embedded H2 in both modes.** The challenge asks not to assume a local database, so H2 in file mode is used with and without Docker. Flyway owns the schema.
+**Embedded H2 in both modes.** The service has to run without a database installed on the machine, so H2 in file mode is used with and without Docker. Flyway owns the schema.
 
 **All or nothing, in parallel.** Pictures are downloaded in parallel (virtual threads) before touching the database. If one can't be fetched from any source, nothing is stored and the API returns `502`.
 
@@ -85,7 +106,7 @@ Checks the real APIs, on demand. It fails only if an animal can't be served at a
 ## Limitations
 
 - **One instance only.** The embedded H2 file can't be shared between replicas; running several would need an external database such as PostgreSQL.
-- **Cats and dogs depend on fallbacks, silently.** Their challenge APIs are down and nothing reports it: there are no metrics on fallback use, and the live checks are run by hand, not on a schedule.
+- **Cats and dogs depend on fallbacks, silently.** The primary cat and dog APIs are down and nothing reports it: there are no metrics on fallback use, and the live checks are run by hand, not on a schedule.
 
 ---
 
