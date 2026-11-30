@@ -47,20 +47,19 @@ Errors are problem details (RFC 9457): `400` for an unknown animal or a `count` 
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     client["Web UI or curl"]
     api["REST API<br/>Spring Boot"]
     fetcher["Picture fetcher"]
+    db[("H2 database<br/>file")]
     primary["Primary API<br/>placekitten, place.dog, placebear"]
     fallback["Fallback APIs<br/>The Cat API, cataas, dog.ceo"]
-    db[("H2 database<br/>file")]
 
-    client -->|"POST: fetch N pictures"| api
-    client -->|"GET: latest picture"| api
+    client -->|"POST: fetch N pictures<br/>GET: latest picture"| api
+    api -->|"save all, read latest"| db
     api -->|"N downloads in parallel"| fetcher
     fetcher -->|"first"| primary
     fetcher -.->|"if it fails"| fallback
-    api -->|"save all, read latest"| db
 ```
 
 A `POST` downloads the pictures from the external APIs and stores them; a `GET` is answered from the database alone.
